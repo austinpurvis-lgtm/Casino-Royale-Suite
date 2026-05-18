@@ -1,5 +1,5 @@
 import { useState, useCallback } from "react";
-import { useNewHandPoker, useActionPoker } from "@workspace/api-client-react";
+import { useNewHandPoker, useActionPoker, useGetPlayer, getGetPlayerQueryKey } from "@workspace/api-client-react";
 import type { PokerGameState, PokerBotState, PokerCardState } from "@workspace/api-client-react";
 import { useToast } from "@/hooks/use-toast";
 
@@ -86,6 +86,10 @@ export default function Poker() {
   const [buyIn, setBuyIn] = useState(200);
   const [bigBlind, setBigBlind] = useState(10);
   const [raiseAmount, setRaiseAmount] = useState(0);
+
+  const { data: player } = useGetPlayer({ query: { queryKey: getGetPlayerQueryKey() } });
+  const balance = player?.balance ?? 0;
+  const allInAmount = Math.max(20, Math.floor(balance - 10));
 
   const newHandMutation = useNewHandPoker();
   const actionMutation = useActionPoker();
@@ -174,6 +178,13 @@ export default function Poker() {
                     </button>
                   ))}
                 </div>
+                <button
+                  onClick={() => setBuyIn(allInAmount)}
+                  disabled={balance <= 10}
+                  className={`w-full mt-2 py-1.5 rounded-lg border text-xs font-bold transition-colors ${buyIn === allInAmount && balance > 10 ? "bg-red-700 border-red-500 text-white" : "border-red-800 text-red-400 hover:bg-red-900 hover:border-red-600 hover:text-red-300 disabled:opacity-40 disabled:cursor-not-allowed"}`}
+                >
+                  🔥 All In — ${allInAmount.toLocaleString()} (keep $10)
+                </button>
               </div>
               <div>
                 <label className="block text-xs text-gray-400 mb-1 uppercase tracking-wider">Big Blind</label>
