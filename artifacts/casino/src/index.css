@@ -45,64 +45,43 @@
 }
 
 :root {
-  --background: 228 100% 4%; /* Midnight blue/black */
-  --foreground: 45 100% 90%; /* Pale gold */
+  --background: 222 16% 6%;
+  --foreground: 210 14% 90%;
 
-  --border: 45 30% 25%;
-  --input: 45 30% 15%;
-  --ring: 45 100% 50%;
+  --border: 222 10% 16%;
+  --input: 222 10% 12%;
+  --ring: 160 65% 42%;
 
-  --card: 228 80% 6%;
-  --card-foreground: 45 100% 90%;
-  --card-border: 45 50% 25%;
+  --card: 222 12% 9%;
+  --card-foreground: 210 14% 90%;
+  --card-border: 222 10% 16%;
 
-  --popover: 228 80% 6%;
-  --popover-foreground: 45 100% 90%;
-  --popover-border: 45 50% 25%;
+  --popover: 222 12% 9%;
+  --popover-foreground: 210 14% 90%;
+  --popover-border: 222 10% 16%;
 
-  --primary: 45 85% 55%; /* Gold */
-  --primary-foreground: 228 100% 4%;
+  --primary: 160 60% 40%;
+  --primary-foreground: 0 0% 100%;
 
-  --secondary: 150 100% 20%; /* Casino Green */
-  --secondary-foreground: 150 20% 90%;
+  --secondary: 222 10% 15%;
+  --secondary-foreground: 210 14% 80%;
 
-  --muted: 228 50% 12%;
-  --muted-foreground: 45 20% 60%;
+  --muted: 222 10% 12%;
+  --muted-foreground: 220 8% 48%;
 
-  --accent: 350 80% 40%; /* Ruby Red */
-  --accent-foreground: 0 0% 100%;
+  --accent: 222 10% 18%;
+  --accent-foreground: 210 14% 90%;
 
-  --destructive: 0 80% 45%;
+  --destructive: 0 72% 51%;
   --destructive-foreground: 0 0% 100%;
 
   --app-font-sans: 'Inter', sans-serif;
-  --app-font-serif: 'Playfair Display', serif;
+  --app-font-serif: 'Inter', sans-serif;
   --app-font-mono: 'Space Mono', monospace;
   --radius: 0.5rem;
-}
 
-.dark {
-  --background: 228 100% 4%;
-  --foreground: 45 100% 90%;
-  --border: 45 30% 25%;
-  --input: 45 30% 15%;
-  --ring: 45 100% 50%;
-  --card: 228 80% 6%;
-  --card-foreground: 45 100% 90%;
-  --card-border: 45 50% 25%;
-  --popover: 228 80% 6%;
-  --popover-foreground: 45 100% 90%;
-  --popover-border: 45 50% 25%;
-  --primary: 45 85% 55%;
-  --primary-foreground: 228 100% 4%;
-  --secondary: 150 100% 20%;
-  --secondary-foreground: 150 20% 90%;
-  --muted: 228 50% 12%;
-  --muted-foreground: 45 20% 60%;
-  --accent: 350 80% 40%;
-  --accent-foreground: 0 0% 100%;
-  --destructive: 0 80% 45%;
-  --destructive-foreground: 0 0% 100%;
+  --sidebar: 222 14% 8%;
+  --sidebar-border: 222 10% 14%;
 }
 
 @layer base {
@@ -113,6 +92,18 @@
     @apply font-sans antialiased bg-background text-foreground;
   }
   h1, h2, h3, h4, h5, h6 {
-    @apply font-serif text-primary;
+    font-family: var(--app-font-sans);
+    color: hsl(var(--foreground));
+  }
+
+  ::-webkit-scrollbar {
+    width: 4px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: hsl(var(--border));
+    border-radius: 9999px;
   }
 }
