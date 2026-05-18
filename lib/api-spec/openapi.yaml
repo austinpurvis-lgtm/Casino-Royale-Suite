@@ -1,22 +1,24 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Casino API specification
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: player
+    description: Player wallet and stats
+  - name: games
+    description: Casino game endpoints
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +26,331 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /player:
+    get:
+      operationId: getPlayer
+      tags: [player]
+      summary: Get current player balance and stats
+      responses:
+        "200":
+          description: Player data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Player"
+
+  /player/reset:
+    post:
+      operationId: resetPlayer
+      tags: [player]
+      summary: Reset player balance to starting amount
+      responses:
+        "200":
+          description: Player reset
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Player"
+
+  /player/history:
+    get:
+      operationId: getHistory
+      tags: [player]
+      summary: Get recent game history
+      responses:
+        "200":
+          description: List of recent game results
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GameResult"
+
+  /games:
+    get:
+      operationId: listGames
+      tags: [games]
+      summary: List all available games
+      responses:
+        "200":
+          description: List of games
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GameMeta"
+
+  /games/slots/spin:
+    post:
+      operationId: spinSlots
+      tags: [games]
+      summary: Spin the slot machine
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BetInput"
+      responses:
+        "200":
+          description: Slot result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SlotsResult"
+        "400":
+          description: Insufficient funds or invalid bet
+
+  /games/dice/roll:
+    post:
+      operationId: rollDice
+      tags: [games]
+      summary: Roll dice (craps-style)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DiceBetInput"
+      responses:
+        "200":
+          description: Dice result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DiceResult"
+
+  /games/roulette/spin:
+    post:
+      operationId: spinRoulette
+      tags: [games]
+      summary: Spin the roulette wheel
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RouletteBetInput"
+      responses:
+        "200":
+          description: Roulette result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RouletteResult"
+
+  /games/blackjack/deal:
+    post:
+      operationId: dealBlackjack
+      tags: [games]
+      summary: Start a new blackjack hand
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BetInput"
+      responses:
+        "200":
+          description: Initial blackjack hand
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BlackjackState"
+
+  /games/blackjack/hit:
+    post:
+      operationId: hitBlackjack
+      tags: [games]
+      summary: Hit in blackjack (take a card)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BlackjackActionInput"
+      responses:
+        "200":
+          description: Updated blackjack hand
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BlackjackState"
+
+  /games/blackjack/stand:
+    post:
+      operationId: standBlackjack
+      tags: [games]
+      summary: Stand in blackjack (dealer plays)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BlackjackActionInput"
+      responses:
+        "200":
+          description: Final blackjack result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BlackjackState"
+
+  /games/blackjack/double:
+    post:
+      operationId: doubleBlackjack
+      tags: [games]
+      summary: Double down in blackjack
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BlackjackActionInput"
+      responses:
+        "200":
+          description: Final blackjack result after double down
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BlackjackState"
+
+  /games/videopoker/deal:
+    post:
+      operationId: dealVideoPoker
+      tags: [games]
+      summary: Deal initial video poker hand
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BetInput"
+      responses:
+        "200":
+          description: Initial video poker hand
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VideoPokerState"
+
+  /games/videopoker/draw:
+    post:
+      operationId: drawVideoPoker
+      tags: [games]
+      summary: Draw new cards for video poker (hold selected cards)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VideoPokerDrawInput"
+      responses:
+        "200":
+          description: Final video poker result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VideoPokerState"
+
+  /games/baccarat/deal:
+    post:
+      operationId: dealBaccarat
+      tags: [games]
+      summary: Play a hand of baccarat
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BaccaratBetInput"
+      responses:
+        "200":
+          description: Baccarat result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BaccaratResult"
+
+  /games/war/deal:
+    post:
+      operationId: dealWar
+      tags: [games]
+      summary: Play Casino War (one card vs dealer)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BetInput"
+      responses:
+        "200":
+          description: War result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WarResult"
+
+  /games/coinflip/flip:
+    post:
+      operationId: flipCoin
+      tags: [games]
+      summary: Flip a coin (heads or tails)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CoinFlipInput"
+      responses:
+        "200":
+          description: Coin flip result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CoinFlipResult"
+
+  /games/hilo/play:
+    post:
+      operationId: playHiLo
+      tags: [games]
+      summary: Guess higher or lower than the current card
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HiLoInput"
+      responses:
+        "200":
+          description: Hi-Lo result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HiLoResult"
+
+  /games/keno/play:
+    post:
+      operationId: playKeno
+      tags: [games]
+      summary: Play a round of keno (pick numbers)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KenoInput"
+      responses:
+        "200":
+          description: Keno result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KenoResult"
+
 components:
   schemas:
     HealthStatus:
@@ -31,6 +358,368 @@ components:
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
 
+    Player:
+      type: object
+      properties:
+        balance:
+          type: number
+        totalWon:
+          type: number
+        totalLost:
+          type: number
+        gamesPlayed:
+          type: integer
+        biggestWin:
+          type: number
+      required: [balance, totalWon, totalLost, gamesPlayed, biggestWin]
+
+    GameResult:
+      type: object
+      properties:
+        id:
+          type: integer
+        game:
+          type: string
+        betAmount:
+          type: number
+        outcome:
+          type: string
+        winAmount:
+          type: number
+        balanceAfter:
+          type: number
+        createdAt:
+          type: string
+      required: [id, game, betAmount, outcome, winAmount, balanceAfter, createdAt]
+
+    GameMeta:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        category:
+          type: string
+        description:
+          type: string
+        minBet:
+          type: number
+        maxBet:
+          type: number
+        houseEdge:
+          type: string
+        icon:
+          type: string
+      required: [id, name, category, description, minBet, maxBet, houseEdge, icon]
+
+    BetInput:
+      type: object
+      properties:
+        amount:
+          type: number
+      required: [amount]
+
+    Card:
+      type: object
+      properties:
+        suit:
+          type: string
+        rank:
+          type: string
+        value:
+          type: integer
+      required: [suit, rank, value]
+
+    SlotsResult:
+      type: object
+      properties:
+        reels:
+          type: array
+          items:
+            type: array
+            items:
+              type: string
+        payline:
+          type: array
+          items:
+            type: string
+        outcome:
+          type: string
+        multiplier:
+          type: number
+        winAmount:
+          type: number
+        newBalance:
+          type: number
+      required: [reels, payline, outcome, multiplier, winAmount, newBalance]
+
+    DiceBetInput:
+      type: object
+      properties:
+        amount:
+          type: number
+        betType:
+          type: string
+          description: "pass, dont_pass, any_seven, any_craps, hard_way"
+      required: [amount, betType]
+
+    DiceResult:
+      type: object
+      properties:
+        dice:
+          type: array
+          items:
+            type: integer
+        total:
+          type: integer
+        outcome:
+          type: string
+        winAmount:
+          type: number
+        newBalance:
+          type: number
+      required: [dice, total, outcome, winAmount, newBalance]
+
+    RouletteBetInput:
+      type: object
+      properties:
+        amount:
+          type: number
+        betType:
+          type: string
+          description: "red, black, odd, even, low, high, dozen1, dozen2, dozen3, or a number 0-36"
+        betValue:
+          type: string
+      required: [amount, betType, betValue]
+
+    RouletteResult:
+      type: object
+      properties:
+        number:
+          type: integer
+        color:
+          type: string
+        outcome:
+          type: string
+        multiplier:
+          type: number
+        winAmount:
+          type: number
+        newBalance:
+          type: number
+      required: [number, color, outcome, multiplier, winAmount, newBalance]
+
+    BlackjackActionInput:
+      type: object
+      properties:
+        sessionId:
+          type: string
+      required: [sessionId]
+
+    BlackjackState:
+      type: object
+      properties:
+        sessionId:
+          type: string
+        playerCards:
+          type: array
+          items:
+            $ref: "#/components/schemas/Card"
+        dealerCards:
+          type: array
+          items:
+            $ref: "#/components/schemas/Card"
+        playerScore:
+          type: integer
+        dealerScore:
+          type: integer
+        status:
+          type: string
+          description: "playing, won, lost, push, blackjack, bust"
+        winAmount:
+          type: number
+        newBalance:
+          type: number
+        betAmount:
+          type: number
+        canDouble:
+          type: boolean
+      required: [sessionId, playerCards, dealerCards, playerScore, dealerScore, status, winAmount, newBalance, betAmount, canDouble]
+
+    VideoPokerState:
+      type: object
+      properties:
+        sessionId:
+          type: string
+        hand:
+          type: array
+          items:
+            $ref: "#/components/schemas/Card"
+        phase:
+          type: string
+          description: "deal, draw"
+        handRank:
+          type: ["string", "null"]
+        multiplier:
+          type: number
+        winAmount:
+          type: number
+        newBalance:
+          type: number
+        betAmount:
+          type: number
+      required: [sessionId, hand, phase, handRank, multiplier, winAmount, newBalance, betAmount]
+
+    VideoPokerDrawInput:
+      type: object
+      properties:
+        sessionId:
+          type: string
+        holdIndices:
+          type: array
+          items:
+            type: integer
+          description: Indices (0-4) of cards to hold
+      required: [sessionId, holdIndices]
+
+    BaccaratBetInput:
+      type: object
+      properties:
+        amount:
+          type: number
+        betOn:
+          type: string
+          description: "player, banker, tie"
+      required: [amount, betOn]
+
+    BaccaratResult:
+      type: object
+      properties:
+        playerCards:
+          type: array
+          items:
+            $ref: "#/components/schemas/Card"
+        bankerCards:
+          type: array
+          items:
+            $ref: "#/components/schemas/Card"
+        playerScore:
+          type: integer
+        bankerScore:
+          type: integer
+        winner:
+          type: string
+        outcome:
+          type: string
+        winAmount:
+          type: number
+        newBalance:
+          type: number
+      required: [playerCards, bankerCards, playerScore, bankerScore, winner, outcome, winAmount, newBalance]
+
+    WarResult:
+      type: object
+      properties:
+        playerCard:
+          $ref: "#/components/schemas/Card"
+        dealerCard:
+          $ref: "#/components/schemas/Card"
+        outcome:
+          type: string
+        winAmount:
+          type: number
+        newBalance:
+          type: number
+      required: [playerCard, dealerCard, outcome, winAmount, newBalance]
+
+    CoinFlipInput:
+      type: object
+      properties:
+        amount:
+          type: number
+        choice:
+          type: string
+          description: "heads or tails"
+      required: [amount, choice]
+
+    CoinFlipResult:
+      type: object
+      properties:
+        result:
+          type: string
+        outcome:
+          type: string
+        winAmount:
+          type: number
+        newBalance:
+          type: number
+      required: [result, outcome, winAmount, newBalance]
+
+    HiLoInput:
+      type: object
+      properties:
+        amount:
+          type: number
+        guess:
+          type: string
+          description: "higher or lower"
+        currentCard:
+          $ref: "#/components/schemas/Card"
+      required: [amount, guess, currentCard]
+
+    HiLoResult:
+      type: object
+      properties:
+        previousCard:
+          $ref: "#/components/schemas/Card"
+        newCard:
+          $ref: "#/components/schemas/Card"
+        outcome:
+          type: string
+        winAmount:
+          type: number
+        newBalance:
+          type: number
+        nextCard:
+          $ref: "#/components/schemas/Card"
+      required: [previousCard, newCard, outcome, winAmount, newBalance, nextCard]
+
+    KenoInput:
+      type: object
+      properties:
+        amount:
+          type: number
+        picks:
+          type: array
+          items:
+            type: integer
+          description: Array of 1-10 numbers between 1 and 80
+      required: [amount, picks]
+
+    KenoResult:
+      type: object
+      properties:
+        picks:
+          type: array
+          items:
+            type: integer
+        drawn:
+          type: array
+          items:
+            type: integer
+        matches:
+          type: array
+          items:
+            type: integer
+        matchCount:
+          type: integer
+        multiplier:
+          type: number
+        winAmount:
+          type: number
+        newBalance:
+          type: number
+      required: [picks, drawn, matches, matchCount, multiplier, winAmount, newBalance]

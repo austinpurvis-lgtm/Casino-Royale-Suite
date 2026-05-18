@@ -1,0 +1,118 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@plugin "@tailwindcss/typography";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+  --color-border: hsl(var(--border));
+  --color-input: hsl(var(--input));
+  --color-ring: hsl(var(--ring));
+
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--card-foreground));
+  --color-card-border: hsl(var(--card-border));
+
+  --color-popover: hsl(var(--popover));
+  --color-popover-foreground: hsl(var(--popover-foreground));
+  --color-popover-border: hsl(var(--popover-border));
+
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+
+  --color-secondary: hsl(var(--secondary));
+  --color-secondary-foreground: hsl(var(--secondary-foreground));
+
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+
+  --color-destructive: hsl(var(--destructive));
+  --color-destructive-foreground: hsl(var(--destructive-foreground));
+
+  --font-sans: var(--app-font-sans);
+  --font-serif: var(--app-font-serif);
+  --font-mono: var(--app-font-mono);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+:root {
+  --background: 228 100% 4%; /* Midnight blue/black */
+  --foreground: 45 100% 90%; /* Pale gold */
+
+  --border: 45 30% 25%;
+  --input: 45 30% 15%;
+  --ring: 45 100% 50%;
+
+  --card: 228 80% 6%;
+  --card-foreground: 45 100% 90%;
+  --card-border: 45 50% 25%;
+
+  --popover: 228 80% 6%;
+  --popover-foreground: 45 100% 90%;
+  --popover-border: 45 50% 25%;
+
+  --primary: 45 85% 55%; /* Gold */
+  --primary-foreground: 228 100% 4%;
+
+  --secondary: 150 100% 20%; /* Casino Green */
+  --secondary-foreground: 150 20% 90%;
+
+  --muted: 228 50% 12%;
+  --muted-foreground: 45 20% 60%;
+
+  --accent: 350 80% 40%; /* Ruby Red */
+  --accent-foreground: 0 0% 100%;
+
+  --destructive: 0 80% 45%;
+  --destructive-foreground: 0 0% 100%;
+
+  --app-font-sans: 'Inter', sans-serif;
+  --app-font-serif: 'Playfair Display', serif;
+  --app-font-mono: 'Space Mono', monospace;
+  --radius: 0.5rem;
+}
+
+.dark {
+  --background: 228 100% 4%;
+  --foreground: 45 100% 90%;
+  --border: 45 30% 25%;
+  --input: 45 30% 15%;
+  --ring: 45 100% 50%;
+  --card: 228 80% 6%;
+  --card-foreground: 45 100% 90%;
+  --card-border: 45 50% 25%;
+  --popover: 228 80% 6%;
+  --popover-foreground: 45 100% 90%;
+  --popover-border: 45 50% 25%;
+  --primary: 45 85% 55%;
+  --primary-foreground: 228 100% 4%;
+  --secondary: 150 100% 20%;
+  --secondary-foreground: 150 20% 90%;
+  --muted: 228 50% 12%;
+  --muted-foreground: 45 20% 60%;
+  --accent: 350 80% 40%;
+  --accent-foreground: 0 0% 100%;
+  --destructive: 0 80% 45%;
+  --destructive-foreground: 0 0% 100%;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply font-sans antialiased bg-background text-foreground;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-serif text-primary;
+  }
+}
