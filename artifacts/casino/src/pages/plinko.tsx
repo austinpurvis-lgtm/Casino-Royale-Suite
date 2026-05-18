@@ -100,6 +100,8 @@ export default function Plinko() {
   const dropMutation = useDropPlinko({
     mutation: {
       onSuccess: (data) => {
+        // Set path BEFORE result so the animation useEffect sees it
+        pathRef.current = data.path;
         setResult(data);
       },
       onError: () => setDropping(false),
@@ -113,14 +115,7 @@ export default function Plinko() {
     setLandedSlot(null);
     setBallPos(null);
     pathRef.current = [];
-    dropMutation.mutate(
-      { data: { amount: bet, rows, risk } },
-      {
-        onSuccess: (data) => {
-          pathRef.current = data.path;
-        },
-      }
-    );
+    dropMutation.mutate({ data: { amount: bet, rows, risk } });
   };
 
   return (
