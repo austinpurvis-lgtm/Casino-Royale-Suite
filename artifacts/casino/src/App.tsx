@@ -15,6 +15,7 @@ import War from "./pages/war";
 import Coinflip from "./pages/coinflip";
 import HiLo from "./pages/hilo";
 import Keno from "./pages/keno";
+import Plinko from "./pages/plinko";
 
 const queryClient = new QueryClient();
 
@@ -33,6 +34,7 @@ function Router() {
         <Route path="/coinflip" component={Coinflip} />
         <Route path="/hilo" component={HiLo} />
         <Route path="/keno" component={Keno} />
+        <Route path="/plinko" component={Plinko} />
         <Route component={NotFound} />
       </Switch>
     </Layout>

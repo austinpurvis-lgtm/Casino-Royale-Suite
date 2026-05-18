@@ -351,6 +351,25 @@ paths:
               schema:
                 $ref: "#/components/schemas/KenoResult"
 
+  /games/plinko/drop:
+    post:
+      operationId: dropPlinko
+      tags: [games]
+      summary: Drop a Plinko ball and resolve the result
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PlinkoInput"
+      responses:
+        "200":
+          description: Plinko result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlinkoResult"
+
 components:
   schemas:
     HealthStatus:
@@ -723,3 +742,35 @@ components:
         newBalance:
           type: number
       required: [picks, drawn, matches, matchCount, multiplier, winAmount, newBalance]
+
+    PlinkoInput:
+      type: object
+      properties:
+        amount:
+          type: number
+        rows:
+          type: integer
+          enum: [8, 12, 16]
+        risk:
+          type: string
+          enum: [low, medium, high]
+      required: [amount, rows, risk]
+
+    PlinkoResult:
+      type: object
+      properties:
+        path:
+          type: array
+          items:
+            type: string
+        slot:
+          type: integer
+        multiplier:
+          type: number
+        winAmount:
+          type: number
+        newBalance:
+          type: number
+        outcome:
+          type: string
+      required: [path, slot, multiplier, winAmount, newBalance, outcome]

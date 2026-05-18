@@ -37,6 +37,8 @@ import type {
   KenoInput,
   KenoResult,
   Player,
+  PlinkoInput,
+  PlinkoResult,
   RouletteBetInput,
   RouletteResult,
   SlotsResult,
@@ -1427,5 +1429,76 @@ export const usePlayKeno = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getPlayKenoMutationOptions(options));
+    }
+
+export const getDropPlinkoUrl = () => {
+
+
+
+
+  return `/api/games/plinko/drop`
+}
+
+/**
+ * @summary Drop a Plinko ball and resolve the result
+ */
+export const dropPlinko = async (plinkoInput: PlinkoInput, options?: RequestInit): Promise<PlinkoResult> => {
+
+  return customFetch<PlinkoResult>(getDropPlinkoUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      plinkoInput,)
+  }
+);}
+
+
+
+
+export const getDropPlinkoMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof dropPlinko>>, TError,{data: BodyType<PlinkoInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof dropPlinko>>, TError,{data: BodyType<PlinkoInput>}, TContext> => {
+
+const mutationKey = ['dropPlinko'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof dropPlinko>>, {data: BodyType<PlinkoInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  dropPlinko(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DropPlinkoMutationResult = NonNullable<Awaited<ReturnType<typeof dropPlinko>>>
+    export type DropPlinkoMutationBody = BodyType<PlinkoInput>
+    export type DropPlinkoMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Drop a Plinko ball and resolve the result
+ */
+export const useDropPlinko = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof dropPlinko>>, TError,{data: BodyType<PlinkoInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof dropPlinko>>,
+        TError,
+        {data: BodyType<PlinkoInput>},
+        TContext
+      > => {
+      return useMutation(getDropPlinkoMutationOptions(options));
     }
 

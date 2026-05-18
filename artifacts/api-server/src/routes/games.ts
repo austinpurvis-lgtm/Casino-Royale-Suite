@@ -15,6 +15,7 @@ import {
   FlipCoinBody, FlipCoinResponse,
   PlayHiLoBody, PlayHiLoResponse,
   PlayKenoBody, PlayKenoResponse,
+  DropPlinkoBody, DropPlinkoResponse,
 } from "@workspace/api-zod";
 import {
   spinReels, evalSlots, createDeck, shuffleDeck, handValue, drawCard,
@@ -693,6 +694,59 @@ router.post("/games/keno/play", async (req, res): Promise<void> => {
   await recordGameResult({ game: "Keno", betAmount: amount, winAmount, outcome, balanceAfter: updated.balance });
 
   res.json(PlayKenoResponse.parse({ picks, drawn, matches, matchCount, multiplier, winAmount, newBalance: updated.balance }));
+});
+
+// ─── PLINKO ───────────────────────────────────────────────────────────────────
+const PLINKO_MULTIPLIERS: Record<string, Record<number, number[]>> = {
+  low: {
+    8:  [5.6, 2.1, 1.1, 1.0, 0.5, 1.0, 1.1, 2.1, 5.6],
+    12: [8.9, 3.0, 1.4, 1.1, 1.0, 0.5, 1.0, 1.1, 1.4, 3.0, 8.9],
+    16: [16, 9.0, 2.1, 1.4, 1.1, 1.0, 0.5, 0.3, 0.5, 1.0, 1.1, 1.4, 2.1, 9.0, 16],
+  },
+  medium: {
+    8:  [13, 3.0, 1.3, 0.7, 0.4, 0.7, 1.3, 3.0, 13],
+    12: [33, 11, 4.0, 2.0, 1.1, 0.6, 0.3, 0.6, 1.1, 2.0, 4.0, 11, 33],
+    16: [85, 31, 16, 7.0, 3.0, 1.5, 0.7, 0.2, 0.2, 0.7, 1.5, 3.0, 7.0, 16, 31, 85],
+  },
+  high: {
+    8:  [29, 4.0, 1.5, 0.3, 0.2, 0.3, 1.5, 4.0, 29],
+    12: [170, 24, 8.1, 2.0, 0.7, 0.2, 0.2, 0.2, 0.7, 2.0, 8.1, 24, 170],
+    16: [1000, 130, 26, 9.0, 4.0, 2.0, 0.2, 0.2, 0.2, 0.2, 2.0, 4.0, 9.0, 26, 130, 1000],
+  },
+};
+
+router.post("/games/plinko/drop", async (req, res): Promise<void> => {
+  const parsed = DropPlinkoBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+
+  const player = await ensurePlayer();
+  const { amount, rows, risk } = parsed.data;
+  if (amount > player.balance || amount <= 0) {
+    res.status(400).json({ error: "Invalid bet amount" });
+    return;
+  }
+
+  const path: string[] = [];
+  let slot = 0;
+  for (let i = 0; i < rows; i++) {
+    const goRight = Math.random() < 0.5;
+    path.push(goRight ? "right" : "left");
+    if (goRight) slot++;
+  }
+
+  const multipliersForRisk = PLINKO_MULTIPLIERS[risk][rows];
+  const multiplier = multipliersForRisk[slot] ?? 0;
+  const winAmount = parseFloat((amount * multiplier).toFixed(2));
+  const outcome = winAmount >= amount ? `${multiplier}x — Win!` : `${multiplier}x — Loss`;
+
+  const delta = winAmount - amount;
+  const updated = await updatePlayerBalance(delta, winAmount, amount, winAmount);
+  await recordGameResult({ game: "Plinko", betAmount: amount, winAmount, outcome, balanceAfter: updated.balance });
+
+  res.json(DropPlinkoResponse.parse({ path, slot, multiplier, winAmount, newBalance: updated.balance, outcome }));
 });
 
 export default router;

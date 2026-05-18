@@ -409,3 +409,22 @@ export const PlayKenoResponse = zod.object({
 })
 
 
+/**
+ * @summary Drop a Plinko ball and resolve the result
+ */
+export const DropPlinkoBody = zod.object({
+  "amount": zod.number(),
+  "rows": zod.union([zod.literal(8),zod.literal(12),zod.literal(16)]),
+  "risk": zod.enum(['low', 'medium', 'high'])
+})
+
+export const DropPlinkoResponse = zod.object({
+  "path": zod.array(zod.string()),
+  "slot": zod.number(),
+  "multiplier": zod.number(),
+  "winAmount": zod.number(),
+  "newBalance": zod.number(),
+  "outcome": zod.string()
+})
+
+

@@ -284,4 +284,14 @@ export const GAMES_LIST = [
     houseEdge: "20%",
     icon: "keno",
   },
+  {
+    id: "plinko",
+    name: "Plinko",
+    category: "Instant",
+    description: "Drop a ball through a peg board and watch it bounce into a multiplier slot.",
+    minBet: 1,
+    maxBet: 500,
+    houseEdge: "1-2%",
+    icon: "plinko",
+  },
 ];

@@ -194,3 +194,36 @@ export interface KenoResult {
   newBalance: number;
 }
 
+export type PlinkoInputRows = typeof PlinkoInputRows[keyof typeof PlinkoInputRows];
+
+
+export const PlinkoInputRows = {
+  NUMBER_8: 8,
+  NUMBER_12: 12,
+  NUMBER_16: 16,
+} as const;
+
+export type PlinkoInputRisk = typeof PlinkoInputRisk[keyof typeof PlinkoInputRisk];
+
+
+export const PlinkoInputRisk = {
+  low: 'low',
+  medium: 'medium',
+  high: 'high',
+} as const;
+
+export interface PlinkoInput {
+  amount: number;
+  rows: PlinkoInputRows;
+  risk: PlinkoInputRisk;
+}
+
+export interface PlinkoResult {
+  path: string[];
+  slot: number;
+  multiplier: number;
+  winAmount: number;
+  newBalance: number;
+  outcome: string;
+}
+
