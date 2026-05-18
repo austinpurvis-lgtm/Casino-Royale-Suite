@@ -16,13 +16,18 @@ import {
   PlayHiLoBody, PlayHiLoResponse,
   PlayKenoBody, PlayKenoResponse,
   DropPlinkoBody, DropPlinkoResponse,
+  NewHandPokerBody, NewHandPokerResponse,
+  ActionPokerBody, ActionPokerResponse,
 } from "@workspace/api-zod";
 import {
   spinReels, evalSlots, createDeck, shuffleDeck, handValue, drawCard,
   evalPokerHand, baccaratScore, randomCard,
   createBJSession, getBJSession, deleteBJSession,
   createVPSession, getVPSession, deleteVPSession,
+  createPokerSession, getPokerSession, deletePokerSession,
+  pokerBotDecision, bestPokerHand,
   generateSessionId, GAMES_LIST, Card,
+  PokerSession, PokerBot, PokerResult,
 } from "../lib/gameLogic";
 import { ensurePlayer, updatePlayerBalance, recordGameResult } from "../lib/playerHelper";
 import { db, playerTable } from "@workspace/db";
@@ -322,7 +327,8 @@ router.post("/games/blackjack/hit", async (req, res): Promise<void> => {
   }));
 });
 
-async function resolveBJ(sessionId: string, res: ReturnType<typeof Router>["res"] | any, extraBet = 0) {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function resolveBJ(sessionId: string, res: any, extraBet = 0) {
   const session = getBJSession(sessionId);
   if (!session) {
     res.status(400).json({ error: "Session not found" });
@@ -747,6 +753,309 @@ router.post("/games/plinko/drop", async (req, res): Promise<void> => {
   await recordGameResult({ game: "Plinko", betAmount: amount, winAmount, outcome, balanceAfter: updated.balance });
 
   res.json(DropPlinkoResponse.parse({ path, slot, multiplier, winAmount, newBalance: updated.balance, outcome }));
+});
+
+// ─── TEXAS HOLD'EM POKER ─────────────────────────────────────────────────────
+
+type PokerStateShape = {
+  sessionId: string;
+  playerCards: Card[];
+  communityCards: Card[];
+  bots: { name: string; chips: number; bet: number; folded: boolean; cards: Card[] | null; handRank: string | null }[];
+  pot: number;
+  playerChips: number;
+  playerBet: number;
+  playerFolded: boolean;
+  stage: string;
+  currentBet: number;
+  toCall: number;
+  canCheck: boolean;
+  minRaise: number;
+  handOver: boolean;
+  result: PokerResult | null;
+  actions: string[];
+};
+
+function buildPokerState(sessionId: string, s: PokerSession): PokerStateShape {
+  const toCall = s.handOver ? 0 : Math.min(s.playerChips, s.roundHighBet - s.playerRoundBet);
+  return {
+    sessionId,
+    playerCards: s.playerHoleCards,
+    communityCards: s.communityCards,
+    bots: s.bots.map((b) => ({
+      name: b.name,
+      chips: b.chips,
+      bet: b.roundBet,
+      folded: b.folded,
+      cards: (s.handOver && !b.folded) ? b.holeCards : null,
+      handRank: (s.handOver && !b.folded && s.communityCards.length > 0)
+        ? bestPokerHand([...b.holeCards, ...s.communityCards]).rankName
+        : null,
+    })),
+    pot: s.pot,
+    playerChips: s.playerChips,
+    playerBet: s.playerRoundBet,
+    playerFolded: s.playerFolded,
+    stage: s.stage,
+    currentBet: s.roundHighBet,
+    toCall,
+    canCheck: toCall === 0 && !s.handOver && !s.playerFolded,
+    minRaise: Math.max(s.roundHighBet * 2, s.bigBlind * 2),
+    handOver: s.handOver,
+    result: s.result ?? null,
+    actions: s.actions.slice(-10),
+  };
+}
+
+function advanceStage(s: PokerSession): void {
+  const draw = (n: number): Card[] => {
+    const cards: Card[] = [];
+    for (let i = 0; i < n; i++) {
+      const { card, remaining } = drawCard(s.deck);
+      s.deck = remaining;
+      cards.push(card);
+    }
+    return cards;
+  };
+
+  // Reset round bets
+  s.playerRoundBet = 0;
+  s.roundHighBet = 0;
+  for (const b of s.bots) b.roundBet = 0;
+
+  if (s.stage === "preflop") {
+    s.communityCards = draw(3);
+    s.stage = "flop";
+    s.actions.push(`--- Flop: ${s.communityCards.map((c) => `${c.rank}${c.suit[0]}`).join(" ")} ---`);
+  } else if (s.stage === "flop") {
+    s.communityCards.push(...draw(1));
+    s.stage = "turn";
+    s.actions.push(`--- Turn: ${s.communityCards[3].rank}${s.communityCards[3].suit[0]} ---`);
+  } else if (s.stage === "turn") {
+    s.communityCards.push(...draw(1));
+    s.stage = "river";
+    s.actions.push(`--- River: ${s.communityCards[4].rank}${s.communityCards[4].suit[0]} ---`);
+  } else if (s.stage === "river") {
+    resolveShowdown(s);
+  }
+}
+
+function resolveShowdown(s: PokerSession): void {
+  s.stage = "showdown";
+  s.handOver = true;
+
+  const activeBots = s.bots.filter((b) => !b.folded);
+  const playerActive = !s.playerFolded;
+
+  if (!playerActive && activeBots.length === 0) {
+    s.result = { winner: "nobody", winAmount: 0, playerProfit: 0, revealedHands: [] };
+    return;
+  }
+
+  const revealedHands: PokerResult["revealedHands"] = [];
+
+  if (playerActive) {
+    const ph = bestPokerHand([...s.playerHoleCards, ...s.communityCards]);
+    revealedHands.push({ name: "You", handRank: ph.rankName, cards: s.playerHoleCards });
+  }
+  for (const b of activeBots) {
+    const bh = bestPokerHand([...b.holeCards, ...s.communityCards]);
+    revealedHands.push({ name: b.name, handRank: bh.rankName, cards: b.holeCards });
+  }
+
+  // Find winner
+  let winnerName = "";
+  let bestRankNum = -1;
+  let bestTiebreaker: number[] = [];
+
+  for (const entry of revealedHands) {
+    const cards = entry.name === "You" ? [...s.playerHoleCards, ...s.communityCards]
+      : [...(s.bots.find((b) => b.name === entry.name)!.holeCards), ...s.communityCards];
+    const h = bestPokerHand(cards);
+    if (
+      h.rankNum > bestRankNum ||
+      (h.rankNum === bestRankNum && h.tiebreaker.some((t, i) => t > (bestTiebreaker[i] ?? 0)))
+    ) {
+      bestRankNum = h.rankNum;
+      bestTiebreaker = h.tiebreaker;
+      winnerName = entry.name;
+    }
+  }
+
+  const playerWon = winnerName === "You";
+  s.result = {
+    winner: winnerName,
+    winAmount: playerWon ? s.pot : 0,
+    playerProfit: playerWon ? s.pot - s.playerTotalBet : -s.playerTotalBet,
+    revealedHands,
+  };
+
+  s.actions.push(`--- Showdown! ${winnerName} wins $${s.pot} with ${revealedHands.find((h) => h.name === winnerName)?.handRank} ---`);
+}
+
+router.post("/games/poker/new-hand", async (req, res): Promise<void> => {
+  const parsed = NewHandPokerBody.safeParse(req.body);
+  if (!parsed.success) { res.status(400).json({ error: parsed.error.message }); return; }
+
+  const { amount, bigBlind } = parsed.data;
+  if (amount <= 0 || bigBlind <= 0 || bigBlind > amount / 5) {
+    res.status(400).json({ error: "Invalid amount or blind size" }); return;
+  }
+
+  const player = await ensurePlayer();
+  if (player.balance < amount) {
+    res.status(400).json({ error: "Insufficient balance" }); return;
+  }
+
+  let deck = shuffleDeck(createDeck());
+  const draw2 = (): Card[] => {
+    const { card: c1, remaining: r1 } = drawCard(deck);
+    const { card: c2, remaining: r2 } = drawCard(r1);
+    deck = r2;
+    return [c1, c2];
+  };
+
+  const playerCards = draw2();
+  const botNames = ["Alex", "Maya", "Carlos", "Sam"];
+  const sb = Math.max(1, Math.floor(bigBlind / 2));
+
+  const bots: PokerBot[] = botNames.map((name, i) => {
+    const blind = i === 0 ? sb : i === 1 ? bigBlind : 0;
+    return { name, chips: amount - blind, holeCards: draw2(), roundBet: blind, totalBet: blind, folded: false };
+  });
+
+  const sessionId = generateSessionId();
+  const session: PokerSession = {
+    deck,
+    playerHoleCards: playerCards,
+    communityCards: [],
+    bots,
+    pot: sb + bigBlind,
+    playerChips: amount,
+    playerRoundBet: 0,
+    playerTotalBet: 0,
+    playerFolded: false,
+    stage: "preflop",
+    roundHighBet: bigBlind,
+    bigBlind,
+    handOver: false,
+    actions: [
+      `${botNames[0]} posts small blind $${sb}`,
+      `${botNames[1]} posts big blind $${bigBlind}`,
+    ],
+  };
+
+  createPokerSession(sessionId, session);
+  res.json(NewHandPokerResponse.parse(buildPokerState(sessionId, session)));
+});
+
+router.post("/games/poker/action", async (req, res): Promise<void> => {
+  const parsed = ActionPokerBody.safeParse(req.body);
+  if (!parsed.success) { res.status(400).json({ error: parsed.error.message }); return; }
+
+  const { sessionId, action, raiseAmount } = parsed.data;
+  const s = getPokerSession(sessionId);
+  if (!s || s.handOver) { res.status(400).json({ error: "Session not found or hand already over" }); return; }
+
+  const toCall = Math.min(s.playerChips, s.roundHighBet - s.playerRoundBet);
+
+  // Apply player action
+  switch (action) {
+    case "fold":
+      s.playerFolded = true;
+      s.actions.push("You fold");
+      break;
+    case "check":
+      if (toCall > 0) { res.status(400).json({ error: "Cannot check, must call or fold" }); return; }
+      s.actions.push("You check");
+      break;
+    case "call": {
+      const amt = toCall;
+      s.playerChips -= amt; s.pot += amt; s.playerRoundBet += amt; s.playerTotalBet += amt;
+      s.actions.push(`You call $${amt}`);
+      break;
+    }
+    case "raise": {
+      const minRaise = Math.max(s.roundHighBet + s.bigBlind, (raiseAmount ?? 0));
+      const putIn = Math.min(s.playerChips, minRaise - s.playerRoundBet);
+      if (putIn <= 0) { res.status(400).json({ error: "Invalid raise amount" }); return; }
+      s.playerChips -= putIn; s.pot += putIn; s.playerRoundBet += putIn; s.playerTotalBet += putIn;
+      if (s.playerRoundBet > s.roundHighBet) s.roundHighBet = s.playerRoundBet;
+      s.actions.push(`You raise to $${s.playerRoundBet}`);
+      break;
+    }
+  }
+
+  // Process bot actions
+  for (const bot of s.bots) {
+    if (bot.folded) continue;
+    const dec = pokerBotDecision(bot, s.communityCards, s.roundHighBet, s.pot);
+    const botToCall = Math.min(bot.chips, s.roundHighBet - bot.roundBet);
+    switch (dec.action) {
+      case "fold":
+        bot.folded = true;
+        s.actions.push(`${bot.name} folds`);
+        break;
+      case "check":
+        s.actions.push(`${bot.name} checks`);
+        break;
+      case "call": {
+        const amt = Math.min(bot.chips, botToCall);
+        bot.chips -= amt; bot.roundBet += amt; bot.totalBet += amt; s.pot += amt;
+        s.actions.push(`${bot.name} calls $${amt}`);
+        break;
+      }
+      case "raise": {
+        const raiseAmt = Math.min(bot.chips, dec.amount + botToCall);
+        bot.chips -= raiseAmt; bot.roundBet += raiseAmt; bot.totalBet += raiseAmt; s.pot += raiseAmt;
+        if (bot.roundBet > s.roundHighBet) s.roundHighBet = bot.roundBet;
+        s.actions.push(`${bot.name} raises to $${bot.roundBet}`);
+        break;
+      }
+    }
+  }
+
+  // Check if only one player left
+  const activePlayers = [
+    ...(!s.playerFolded ? ["You"] : []),
+    ...s.bots.filter((b) => !b.folded).map((b) => b.name),
+  ];
+
+  if (activePlayers.length === 1) {
+    s.stage = s.stage === "river" ? "showdown" : s.stage;
+    s.handOver = true;
+    const winner = activePlayers[0];
+    const playerWon = winner === "You";
+    s.result = {
+      winner,
+      winAmount: playerWon ? s.pot : 0,
+      playerProfit: playerWon ? s.pot - s.playerTotalBet : -s.playerTotalBet,
+      revealedHands: [],
+    };
+    s.actions.push(`${winner === "You" ? "You win" : winner + " wins"} $${s.pot} — everyone else folded!`);
+  } else if (s.stage === "river") {
+    resolveShowdown(s);
+  } else {
+    advanceStage(s);
+  }
+
+  // If hand is over, record wallet changes
+  if (s.handOver && s.result) {
+    const playerWon = s.result.winner === "You";
+    const delta = s.result.playerProfit;
+    const winAmt = playerWon ? s.pot : 0;
+    await updatePlayerBalance(delta, winAmt, s.playerTotalBet, winAmt);
+    await recordGameResult({
+      game: "Texas Hold'em",
+      betAmount: s.playerTotalBet,
+      winAmount: winAmt,
+      outcome: `${s.result.winner === "You" ? "Win" : "Loss"} — ${s.result.revealedHands.find((h) => h.name === "You")?.handRank ?? "folded"}`,
+      balanceAfter: (await ensurePlayer()).balance,
+    });
+    deletePokerSession(sessionId);
+  }
+
+  res.json(ActionPokerResponse.parse(buildPokerState(sessionId, s)));
 });
 
 export default router;

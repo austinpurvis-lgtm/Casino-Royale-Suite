@@ -39,6 +39,9 @@ import type {
   Player,
   PlinkoInput,
   PlinkoResult,
+  PokerActionInput,
+  PokerGameState,
+  PokerNewHandInput,
   RouletteBetInput,
   RouletteResult,
   SlotsResult,
@@ -1074,6 +1077,148 @@ export const useDrawVideoPoker = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getDrawVideoPokerMutationOptions(options));
+    }
+
+export const getNewHandPokerUrl = () => {
+
+
+
+
+  return `/api/games/poker/new-hand`
+}
+
+/**
+ * @summary Start a new Texas Hold'em hand
+ */
+export const newHandPoker = async (pokerNewHandInput: PokerNewHandInput, options?: RequestInit): Promise<PokerGameState> => {
+
+  return customFetch<PokerGameState>(getNewHandPokerUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      pokerNewHandInput,)
+  }
+);}
+
+
+
+
+export const getNewHandPokerMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof newHandPoker>>, TError,{data: BodyType<PokerNewHandInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof newHandPoker>>, TError,{data: BodyType<PokerNewHandInput>}, TContext> => {
+
+const mutationKey = ['newHandPoker'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof newHandPoker>>, {data: BodyType<PokerNewHandInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  newHandPoker(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type NewHandPokerMutationResult = NonNullable<Awaited<ReturnType<typeof newHandPoker>>>
+    export type NewHandPokerMutationBody = BodyType<PokerNewHandInput>
+    export type NewHandPokerMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Start a new Texas Hold'em hand
+ */
+export const useNewHandPoker = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof newHandPoker>>, TError,{data: BodyType<PokerNewHandInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof newHandPoker>>,
+        TError,
+        {data: BodyType<PokerNewHandInput>},
+        TContext
+      > => {
+      return useMutation(getNewHandPokerMutationOptions(options));
+    }
+
+export const getActionPokerUrl = () => {
+
+
+
+
+  return `/api/games/poker/action`
+}
+
+/**
+ * @summary Submit a player action in Texas Hold'em
+ */
+export const actionPoker = async (pokerActionInput: PokerActionInput, options?: RequestInit): Promise<PokerGameState> => {
+
+  return customFetch<PokerGameState>(getActionPokerUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      pokerActionInput,)
+  }
+);}
+
+
+
+
+export const getActionPokerMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof actionPoker>>, TError,{data: BodyType<PokerActionInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof actionPoker>>, TError,{data: BodyType<PokerActionInput>}, TContext> => {
+
+const mutationKey = ['actionPoker'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof actionPoker>>, {data: BodyType<PokerActionInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  actionPoker(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ActionPokerMutationResult = NonNullable<Awaited<ReturnType<typeof actionPoker>>>
+    export type ActionPokerMutationBody = BodyType<PokerActionInput>
+    export type ActionPokerMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Submit a player action in Texas Hold'em
+ */
+export const useActionPoker = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof actionPoker>>, TError,{data: BodyType<PokerActionInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof actionPoker>>,
+        TError,
+        {data: BodyType<PokerActionInput>},
+        TContext
+      > => {
+      return useMutation(getActionPokerMutationOptions(options));
     }
 
 export const getDealBaccaratUrl = () => {

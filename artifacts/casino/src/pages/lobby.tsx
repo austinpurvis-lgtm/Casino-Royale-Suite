@@ -40,7 +40,7 @@ export default function Lobby() {
               Your balance is empty. Reset to start fresh with $1,000.
             </p>
             <button
-              onClick={() => resetMutation.mutate({})}
+              onClick={() => resetMutation.mutate()}
               disabled={resetMutation.isPending}
               className="px-4 py-1.5 rounded-lg text-sm font-semibold disabled:opacity-50"
               style={{ background: "hsl(var(--primary))", color: "white" }}

@@ -5,11 +5,7 @@ const PLAYER_ID = 1;
 const STARTING_BALANCE = 1000;
 
 export async function getOrCreatePlayer() {
-  const [player] = await db.select().from(playerTable).where(
-    // always return the single player row
-    // @ts-expect-error drizzle types
-    undefined
-  ).limit(1);
+  const [player] = await db.select().from(playerTable).limit(1);
 
   if (player) return player;
 

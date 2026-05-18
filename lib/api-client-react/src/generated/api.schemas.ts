@@ -227,3 +227,71 @@ export interface PlinkoResult {
   outcome: string;
 }
 
+export interface PokerNewHandInput {
+  amount: number;
+  bigBlind: number;
+}
+
+export type PokerActionInputAction = typeof PokerActionInputAction[keyof typeof PokerActionInputAction];
+
+
+export const PokerActionInputAction = {
+  fold: 'fold',
+  check: 'check',
+  call: 'call',
+  raise: 'raise',
+} as const;
+
+export interface PokerActionInput {
+  sessionId: string;
+  action: PokerActionInputAction;
+  raiseAmount?: number;
+}
+
+export interface PokerCardState {
+  suit: string;
+  rank: string;
+  value: number;
+}
+
+export interface PokerBotState {
+  name: string;
+  chips: number;
+  bet: number;
+  folded: boolean;
+  cards?: PokerCardState[] | null;
+  handRank?: string | null;
+}
+
+export interface PokerRevealedHand {
+  name: string;
+  handRank: string;
+  cards: PokerCardState[];
+}
+
+export interface PokerResultData {
+  winner: string;
+  winAmount: number;
+  playerProfit: number;
+  revealedHands: PokerRevealedHand[];
+}
+
+export interface PokerGameState {
+  sessionId: string;
+  playerCards: PokerCardState[];
+  communityCards: PokerCardState[];
+  bots: PokerBotState[];
+  pot: number;
+  playerChips: number;
+  playerBet: number;
+  playerFolded: boolean;
+  stage: string;
+  currentBet: number;
+  toCall: number;
+  canCheck: boolean;
+  minRaise: number;
+  handOver: boolean;
+  result?: PokerResultData | null;
+  actions: string[];
+}
+

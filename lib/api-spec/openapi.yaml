@@ -256,6 +256,44 @@ paths:
               schema:
                 $ref: "#/components/schemas/VideoPokerState"
 
+  /games/poker/new-hand:
+    post:
+      operationId: newHandPoker
+      tags: [games]
+      summary: Start a new Texas Hold'em hand
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PokerNewHandInput"
+      responses:
+        "200":
+          description: Initial poker game state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PokerGameState"
+
+  /games/poker/action:
+    post:
+      operationId: actionPoker
+      tags: [games]
+      summary: Submit a player action in Texas Hold'em
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PokerActionInput"
+      responses:
+        "200":
+          description: Updated poker game state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PokerGameState"
+
   /games/baccarat/deal:
     post:
       operationId: dealBaccarat
@@ -774,3 +812,130 @@ components:
         outcome:
           type: string
       required: [path, slot, multiplier, winAmount, newBalance, outcome]
+
+    PokerNewHandInput:
+      type: object
+      properties:
+        amount:
+          type: number
+        bigBlind:
+          type: number
+      required: [amount, bigBlind]
+
+    PokerActionInput:
+      type: object
+      properties:
+        sessionId:
+          type: string
+        action:
+          type: string
+          enum: [fold, check, call, raise]
+        raiseAmount:
+          type: number
+      required: [sessionId, action]
+
+    PokerCardState:
+      type: object
+      properties:
+        suit:
+          type: string
+        rank:
+          type: string
+        value:
+          type: number
+      required: [suit, rank, value]
+
+    PokerBotState:
+      type: object
+      properties:
+        name:
+          type: string
+        chips:
+          type: number
+        bet:
+          type: number
+        folded:
+          type: boolean
+        cards:
+          type: array
+          items:
+            $ref: "#/components/schemas/PokerCardState"
+          nullable: true
+        handRank:
+          type: string
+          nullable: true
+      required: [name, chips, bet, folded]
+
+    PokerRevealedHand:
+      type: object
+      properties:
+        name:
+          type: string
+        handRank:
+          type: string
+        cards:
+          type: array
+          items:
+            $ref: "#/components/schemas/PokerCardState"
+      required: [name, handRank, cards]
+
+    PokerResultData:
+      type: object
+      properties:
+        winner:
+          type: string
+        winAmount:
+          type: number
+        playerProfit:
+          type: number
+        revealedHands:
+          type: array
+          items:
+            $ref: "#/components/schemas/PokerRevealedHand"
+      required: [winner, winAmount, playerProfit, revealedHands]
+
+    PokerGameState:
+      type: object
+      properties:
+        sessionId:
+          type: string
+        playerCards:
+          type: array
+          items:
+            $ref: "#/components/schemas/PokerCardState"
+        communityCards:
+          type: array
+          items:
+            $ref: "#/components/schemas/PokerCardState"
+        bots:
+          type: array
+          items:
+            $ref: "#/components/schemas/PokerBotState"
+        pot:
+          type: number
+        playerChips:
+          type: number
+        playerBet:
+          type: number
+        playerFolded:
+          type: boolean
+        stage:
+          type: string
+        currentBet:
+          type: number
+        toCall:
+          type: number
+        canCheck:
+          type: boolean
+        minRaise:
+          type: number
+        handOver:
+          type: boolean
+        result:
+          $ref: "#/components/schemas/PokerResultData"
+          nullable: true
+        actions:
+          type: array
+          items:
+            type: string
+      required: [sessionId, playerCards, communityCards, bots, pot, playerChips, playerBet, playerFolded, stage, currentBet, toCall, canCheck, minRaise, handOver, actions]

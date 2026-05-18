@@ -7,7 +7,7 @@ const GAME_ICONS: Record<string, string> = {
   slots: "🎰",
   blackjack: "🃏",
   roulette: "🎡",
-  videopoker: "♠️",
+  poker: "♠️",
   dice: "🎲",
   baccarat: "🎴",
   war: "⚔️",

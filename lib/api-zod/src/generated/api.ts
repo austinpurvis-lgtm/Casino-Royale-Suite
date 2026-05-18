@@ -288,6 +288,127 @@ export const DrawVideoPokerResponse = zod.object({
 
 
 /**
+ * @summary Start a new Texas Hold'em hand
+ */
+export const NewHandPokerBody = zod.object({
+  "amount": zod.number(),
+  "bigBlind": zod.number()
+})
+
+export const NewHandPokerResponse = zod.object({
+  "sessionId": zod.string(),
+  "playerCards": zod.array(zod.object({
+  "suit": zod.string(),
+  "rank": zod.string(),
+  "value": zod.number()
+})),
+  "communityCards": zod.array(zod.object({
+  "suit": zod.string(),
+  "rank": zod.string(),
+  "value": zod.number()
+})),
+  "bots": zod.array(zod.object({
+  "name": zod.string(),
+  "chips": zod.number(),
+  "bet": zod.number(),
+  "folded": zod.boolean(),
+  "cards": zod.array(zod.object({
+  "suit": zod.string(),
+  "rank": zod.string(),
+  "value": zod.number()
+})).nullish(),
+  "handRank": zod.string().nullish()
+})),
+  "pot": zod.number(),
+  "playerChips": zod.number(),
+  "playerBet": zod.number(),
+  "playerFolded": zod.boolean(),
+  "stage": zod.string(),
+  "currentBet": zod.number(),
+  "toCall": zod.number(),
+  "canCheck": zod.boolean(),
+  "minRaise": zod.number(),
+  "handOver": zod.boolean(),
+  "result": zod.object({
+  "winner": zod.string(),
+  "winAmount": zod.number(),
+  "playerProfit": zod.number(),
+  "revealedHands": zod.array(zod.object({
+  "name": zod.string(),
+  "handRank": zod.string(),
+  "cards": zod.array(zod.object({
+  "suit": zod.string(),
+  "rank": zod.string(),
+  "value": zod.number()
+}))
+}))
+}).nullish(),
+  "actions": zod.array(zod.string())
+})
+
+
+/**
+ * @summary Submit a player action in Texas Hold'em
+ */
+export const ActionPokerBody = zod.object({
+  "sessionId": zod.string(),
+  "action": zod.enum(['fold', 'check', 'call', 'raise']),
+  "raiseAmount": zod.number().optional()
+})
+
+export const ActionPokerResponse = zod.object({
+  "sessionId": zod.string(),
+  "playerCards": zod.array(zod.object({
+  "suit": zod.string(),
+  "rank": zod.string(),
+  "value": zod.number()
+})),
+  "communityCards": zod.array(zod.object({
+  "suit": zod.string(),
+  "rank": zod.string(),
+  "value": zod.number()
+})),
+  "bots": zod.array(zod.object({
+  "name": zod.string(),
+  "chips": zod.number(),
+  "bet": zod.number(),
+  "folded": zod.boolean(),
+  "cards": zod.array(zod.object({
+  "suit": zod.string(),
+  "rank": zod.string(),
+  "value": zod.number()
+})).nullish(),
+  "handRank": zod.string().nullish()
+})),
+  "pot": zod.number(),
+  "playerChips": zod.number(),
+  "playerBet": zod.number(),
+  "playerFolded": zod.boolean(),
+  "stage": zod.string(),
+  "currentBet": zod.number(),
+  "toCall": zod.number(),
+  "canCheck": zod.boolean(),
+  "minRaise": zod.number(),
+  "handOver": zod.boolean(),
+  "result": zod.object({
+  "winner": zod.string(),
+  "winAmount": zod.number(),
+  "playerProfit": zod.number(),
+  "revealedHands": zod.array(zod.object({
+  "name": zod.string(),
+  "handRank": zod.string(),
+  "cards": zod.array(zod.object({
+  "suit": zod.string(),
+  "rank": zod.string(),
+  "value": zod.number()
+}))
+}))
+}).nullish(),
+  "actions": zod.array(zod.string())
+})
+
+
+/**
  * @summary Play a hand of baccarat
  */
 export const DealBaccaratBody = zod.object({

@@ -9,7 +9,7 @@ import Slots from "./pages/slots";
 import Dice from "./pages/dice";
 import Roulette from "./pages/roulette";
 import Blackjack from "./pages/blackjack";
-import VideoPoker from "./pages/videopoker";
+import Poker from "./pages/poker";
 import Baccarat from "./pages/baccarat";
 import War from "./pages/war";
 import Coinflip from "./pages/coinflip";
@@ -28,7 +28,7 @@ function Router() {
         <Route path="/dice" component={Dice} />
         <Route path="/roulette" component={Roulette} />
         <Route path="/blackjack" component={Blackjack} />
-        <Route path="/videopoker" component={VideoPoker} />
+        <Route path="/poker" component={Poker} />
         <Route path="/baccarat" component={Baccarat} />
         <Route path="/war" component={War} />
         <Route path="/coinflip" component={Coinflip} />
