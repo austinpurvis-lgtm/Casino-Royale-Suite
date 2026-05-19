@@ -16,6 +16,11 @@ import Coinflip from "./pages/coinflip";
 import HiLo from "./pages/hilo";
 import Keno from "./pages/keno";
 import Plinko from "./pages/plinko";
+import VideoPoker from "./pages/videopoker";
+import Crash from "./pages/crash";
+import Wheel from "./pages/wheel";
+import DragonTiger from "./pages/dragontiger";
+import SicBo from "./pages/sicbo";
 
 const queryClient = new QueryClient();
 
@@ -35,6 +40,11 @@ function Router() {
         <Route path="/hilo" component={HiLo} />
         <Route path="/keno" component={Keno} />
         <Route path="/plinko" component={Plinko} />
+        <Route path="/videopoker" component={VideoPoker} />
+        <Route path="/crash" component={Crash} />
+        <Route path="/wheel" component={Wheel} />
+        <Route path="/dragontiger" component={DragonTiger} />
+        <Route path="/sicbo" component={SicBo} />
         <Route component={NotFound} />
       </Switch>
     </Layout>

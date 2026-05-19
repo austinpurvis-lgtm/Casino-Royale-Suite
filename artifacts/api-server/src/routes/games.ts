@@ -18,6 +18,10 @@ import {
   DropPlinkoBody, DropPlinkoResponse,
   NewHandPokerBody, NewHandPokerResponse,
   ActionPokerBody, ActionPokerResponse,
+  RollCrashBody, RollCrashResponse,
+  SpinWheelBody, SpinWheelResponse,
+  DealDragonTigerBody, DealDragonTigerResponse,
+  RollSicBoBody, RollSicBoResponse,
 } from "@workspace/api-zod";
 import {
   spinReels, evalSlots, createDeck, shuffleDeck, handValue, drawCard,
@@ -1056,6 +1060,128 @@ router.post("/games/poker/action", async (req, res): Promise<void> => {
   }
 
   res.json(ActionPokerResponse.parse(buildPokerState(sessionId, s)));
+});
+
+// ─── CRASH ────────────────────────────────────────────────────────────────────
+router.post("/games/crash/roll", async (req, res): Promise<void> => {
+  const parsed = RollCrashBody.safeParse(req.body);
+  if (!parsed.success) { res.status(400).json({ error: parsed.error.message }); return; }
+  const player = await ensurePlayer();
+  const { amount, target } = parsed.data;
+  if (amount > player.balance || amount <= 0) { res.status(400).json({ error: "Invalid bet amount" }); return; }
+  if (target < 1.01 || target > 100) { res.status(400).json({ error: "Target must be 1.01–100" }); return; }
+
+  const r = Math.random();
+  let crashPoint: number;
+  if (r < 0.02) {
+    crashPoint = 1.00;
+  } else {
+    crashPoint = Math.floor((100 / (1 - r * 0.97)) * 100) / 100;
+    crashPoint = Math.min(crashPoint, 1000);
+  }
+
+  const won = crashPoint >= target;
+  const multiplier = won ? target : 0;
+  const winAmount = amount * multiplier;
+  const delta = winAmount - amount;
+  const outcome = won ? `Cashed out at ${target}x!` : `Crashed at ${crashPoint.toFixed(2)}x`;
+
+  const updated = await updatePlayerBalance(delta, winAmount, amount, winAmount);
+  await recordGameResult({ game: "Crash", betAmount: amount, winAmount, outcome, balanceAfter: updated.balance });
+  res.json(RollCrashResponse.parse({ crashPoint, target, outcome, multiplier, winAmount, newBalance: updated.balance }));
+});
+
+// ─── WHEEL ────────────────────────────────────────────────────────────────────
+const WHEEL_SEGMENTS = [0, 0.5, 1.5, 2, 3, 0.5, 0, 1.5, 5, 2, 0.5, 3];
+
+router.post("/games/wheel/spin", async (req, res): Promise<void> => {
+  const parsed = SpinWheelBody.safeParse(req.body);
+  if (!parsed.success) { res.status(400).json({ error: parsed.error.message }); return; }
+  const player = await ensurePlayer();
+  const { amount } = parsed.data;
+  if (amount > player.balance || amount <= 0) { res.status(400).json({ error: "Invalid bet amount" }); return; }
+
+  const segmentIndex = Math.floor(Math.random() * WHEEL_SEGMENTS.length);
+  const multiplier = WHEEL_SEGMENTS[segmentIndex];
+  const winAmount = amount * multiplier;
+  const delta = winAmount - amount;
+  const outcome = multiplier === 0 ? "Better luck next time!" : `${multiplier}x — Won $${winAmount.toFixed(2)}!`;
+
+  const updated = await updatePlayerBalance(delta, winAmount, amount, winAmount);
+  await recordGameResult({ game: "Fortune Wheel", betAmount: amount, winAmount, outcome, balanceAfter: updated.balance });
+  res.json(SpinWheelResponse.parse({ segmentIndex, multiplier, outcome, winAmount, newBalance: updated.balance }));
+});
+
+// ─── DRAGON TIGER ─────────────────────────────────────────────────────────────
+router.post("/games/dragontiger/deal", async (req, res): Promise<void> => {
+  const parsed = DealDragonTigerBody.safeParse(req.body);
+  if (!parsed.success) { res.status(400).json({ error: parsed.error.message }); return; }
+  const player = await ensurePlayer();
+  const { amount, betOn } = parsed.data;
+  if (amount > player.balance || amount <= 0) { res.status(400).json({ error: "Invalid bet amount" }); return; }
+
+  const dragonCard = randomCard();
+  const tigerCard = randomCard();
+  let winner: string;
+  if (dragonCard.value > tigerCard.value) winner = "dragon";
+  else if (tigerCard.value > dragonCard.value) winner = "tiger";
+  else winner = "tie";
+
+  let multiplier = 0;
+  if (winner === "tie" && betOn === "tie") multiplier = 8;
+  else if (winner === betOn && betOn !== "tie") multiplier = 2;
+
+  const winAmount = amount * multiplier;
+  const delta = winAmount - amount;
+  const outcome = multiplier > 0
+    ? `${winner === "tie" ? "Tie" : winner.charAt(0).toUpperCase() + winner.slice(1)} wins! You win!`
+    : "You lose!";
+
+  const updated = await updatePlayerBalance(delta, winAmount, amount, winAmount);
+  await recordGameResult({ game: "Dragon Tiger", betAmount: amount, winAmount, outcome, balanceAfter: updated.balance });
+  res.json(DealDragonTigerResponse.parse({ dragonCard, tigerCard, winner, outcome, winAmount, newBalance: updated.balance }));
+});
+
+// ─── SIC BO ───────────────────────────────────────────────────────────────────
+router.post("/games/sicbo/roll", async (req, res): Promise<void> => {
+  const parsed = RollSicBoBody.safeParse(req.body);
+  if (!parsed.success) { res.status(400).json({ error: parsed.error.message }); return; }
+  const player = await ensurePlayer();
+  const { amount, betType } = parsed.data;
+  if (amount > player.balance || amount <= 0) { res.status(400).json({ error: "Invalid bet amount" }); return; }
+
+  const d1 = Math.floor(Math.random() * 6) + 1;
+  const d2 = Math.floor(Math.random() * 6) + 1;
+  const d3 = Math.floor(Math.random() * 6) + 1;
+  const dice = [d1, d2, d3];
+  const total = d1 + d2 + d3;
+  const isTriple = d1 === d2 && d2 === d3;
+
+  let multiplier = 0;
+  let outcome = `Total ${total} — Loss`;
+
+  if (betType === "small" && total >= 4 && total <= 10 && !isTriple) {
+    multiplier = 2; outcome = `Small (${total}) — Win!`;
+  } else if (betType === "big" && total >= 11 && total <= 17 && !isTriple) {
+    multiplier = 2; outcome = `Big (${total}) — Win!`;
+  } else if (betType === "any_triple" && isTriple) {
+    multiplier = 31; outcome = `Triple ${d1}s — Win!`;
+  } else if (betType.startsWith("total_")) {
+    const targetTotal = parseInt(betType.replace("total_", ""), 10);
+    const payouts: Record<number, number> = { 4:62,5:31,6:18,7:12,8:8,9:7,10:7,11:7,12:7,13:8,14:12,15:18,16:31,17:62 };
+    if (total === targetTotal) {
+      multiplier = payouts[targetTotal] ?? 12;
+      outcome = `Total ${total} — Win!`;
+    } else {
+      outcome = `Total was ${total} — Loss`;
+    }
+  }
+
+  const winAmount = amount * multiplier;
+  const delta = winAmount - amount;
+  const updated = await updatePlayerBalance(delta, winAmount, amount, winAmount);
+  await recordGameResult({ game: "Sic Bo", betAmount: amount, winAmount, outcome, balanceAfter: updated.balance });
+  res.json(RollSicBoResponse.parse({ dice, total, outcome, multiplier, winAmount, newBalance: updated.balance }));
 });
 
 export default router;

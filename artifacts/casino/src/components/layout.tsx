@@ -43,6 +43,11 @@ const GAME_ICONS: Record<string, string> = {
   hilo: "↕️",
   keno: "🔢",
   plinko: "⬇️",
+  videopoker: "🂱",
+  crash: "🚀",
+  wheel: "🎠",
+  dragontiger: "🐉",
+  sicbo: "🎯",
 };
 
 const CATEGORY_ORDER = ["Instant", "Cards", "Dice", "Wheel"];

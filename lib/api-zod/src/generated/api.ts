@@ -564,3 +564,57 @@ export const DropPlinkoResponse = zod.object({
 })
 
 
+export const RollCrashBody = zod.object({
+  "amount": zod.number(),
+  "target": zod.number()
+})
+export const RollCrashResponse = zod.object({
+  "crashPoint": zod.number(),
+  "target": zod.number(),
+  "outcome": zod.string(),
+  "multiplier": zod.number(),
+  "winAmount": zod.number(),
+  "newBalance": zod.number()
+})
+
+
+export const SpinWheelBody = zod.object({
+  "amount": zod.number()
+})
+export const SpinWheelResponse = zod.object({
+  "segmentIndex": zod.number(),
+  "multiplier": zod.number(),
+  "outcome": zod.string(),
+  "winAmount": zod.number(),
+  "newBalance": zod.number()
+})
+
+
+export const DealDragonTigerBody = zod.object({
+  "amount": zod.number(),
+  "betOn": zod.string()
+})
+export const DealDragonTigerResponse = zod.object({
+  "dragonCard": zod.object({ "suit": zod.string(), "rank": zod.string(), "value": zod.number() }),
+  "tigerCard": zod.object({ "suit": zod.string(), "rank": zod.string(), "value": zod.number() }),
+  "winner": zod.string(),
+  "outcome": zod.string(),
+  "winAmount": zod.number(),
+  "newBalance": zod.number()
+})
+
+
+export const RollSicBoBody = zod.object({
+  "amount": zod.number(),
+  "betType": zod.string()
+})
+export const RollSicBoResponse = zod.object({
+  "dice": zod.array(zod.number()),
+  "total": zod.number(),
+  "outcome": zod.string(),
+  "multiplier": zod.number(),
+  "winAmount": zod.number(),
+  "newBalance": zod.number()
+})
+
+
