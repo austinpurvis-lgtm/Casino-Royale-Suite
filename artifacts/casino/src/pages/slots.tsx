@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { useSpinSlots, useGetPlayer, getGetPlayerQueryKey, getGetHistoryQueryKey } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
@@ -48,9 +48,7 @@ function Reel({
     // ② Force a reflow so the browser sees the reset
     el.getBoundingClientRect();
 
-    // ③ Animate to position where FINAL symbol sits in the middle slot
-    //    Middle slot = strip[PRE + 1], which is at px offset PRE * CELL from top of strip
-    //    Container top = strip[PRE] (one above), so translateY = -(PRE * CELL)
+    // ③ Animate to the position where strip[PRE+1] (= finalSymbol) is centred
     const targetY = -(PRE * CELL);
     el.style.transition = `transform ${animDuration}ms cubic-bezier(0.12, 0, 0.18, 1)`;
     el.style.transform  = `translateY(${targetY}px)`;
@@ -60,7 +58,10 @@ function Reel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [spinning]);   // re-run only when a new spin starts
 
-  const strip = spinning ? buildStrip(finalSymbol) : buildStrip(finalSymbol);
+  // Memoize the strip so positions 0-PRE don't re-randomise on every render.
+  // When finalSymbol changes (API returned mid-spin), the strip is rebuilt with
+  // the correct symbol at position PRE+1 while positions 0-PRE stay stable.
+  const strip = useMemo(() => buildStrip(finalSymbol), [finalSymbol]);
 
   return (
     <div
@@ -119,6 +120,7 @@ function Reel({
 export default function Slots() {
   const [bet, setBet] = useState(10);
   const [spinning, setSpinning] = useState(false);
+  const [spinId, setSpinId] = useState(0); // increments only at spin start, not end
   const [result, setResult] = useState<{
     reels: string[][];
     payline: string[];
@@ -159,6 +161,7 @@ export default function Slots() {
 
   const handleSpin = () => {
     if (spinning) return;
+    setSpinId((id) => id + 1); // new key → remount reels, but only on spin START
     setSpinning(true);
     setResult(null);
     setStoppedCount(0);
@@ -193,21 +196,21 @@ export default function Slots() {
         {/* Reels */}
         <div className="grid grid-cols-3 gap-3 mb-4">
           <Reel
-            key={`r0-${spinning}`}
+            key={`r0-${spinId}`}
             finalSymbol={reel0Final}
             spinning={spinning}
             animDuration={DURATIONS[0]}
             onDone={() => setStoppedCount((c) => c + 1)}
           />
           <Reel
-            key={`r1-${spinning}`}
+            key={`r1-${spinId}`}
             finalSymbol={reel1Final}
             spinning={spinning}
             animDuration={DURATIONS[1]}
             onDone={() => setStoppedCount((c) => c + 1)}
           />
           <Reel
-            key={`r2-${spinning}`}
+            key={`r2-${spinId}`}
             finalSymbol={reel2Final}
             spinning={spinning}
             animDuration={DURATIONS[2]}
