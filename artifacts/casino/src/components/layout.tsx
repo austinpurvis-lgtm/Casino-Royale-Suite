@@ -47,40 +47,43 @@ const GAME_ICONS: Record<string, string> = {
 
 const CATEGORY_ORDER = ["Instant", "Cards", "Dice", "Wheel"];
 
-export function Layout({ children }: { children: React.ReactNode }) {
-  const queryClient = useQueryClient();
-  const { data: player } = useGetPlayer({ query: { queryKey: getGetPlayerQueryKey() } });
-  const { data: games = [] } = useListGames();
-  const [location] = useLocation();
-  const [search, setSearch] = useState("");
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [bonusClaimed, setBonusClaimed] = useState(false);
+interface SidebarProps {
+  player: { balance: number; lastDailyBonus?: string | null } | undefined;
+  games: Array<{ id: string; name: string; category: string }>;
+  location: string;
+  search: string;
+  setSearch: (v: string) => void;
+  setSidebarOpen: (v: boolean) => void;
+  bonusAvailable: boolean;
+  countdown: string;
+  bonusClaimed: boolean;
+  claimMutation: { mutate: () => void; isPending: boolean };
+  balanceColor: string;
+}
 
-  const { available: bonusAvailable, countdown } = useDailyBonus(player?.lastDailyBonus);
-
-  const claimMutation = useClaimDailyBonus({
-    mutation: {
-      onSuccess: () => {
-        queryClient.invalidateQueries({ queryKey: getGetPlayerQueryKey() });
-        setBonusClaimed(true);
-        setTimeout(() => setBonusClaimed(false), 3000);
-      },
-    },
-  });
+function SidebarContent({
+  player,
+  games,
+  location,
+  search,
+  setSearch,
+  setSidebarOpen,
+  bonusAvailable,
+  countdown,
+  bonusClaimed,
+  claimMutation,
+  balanceColor,
+}: SidebarProps) {
+  const balance = player?.balance ?? 0;
 
   const filtered = games.filter((g) =>
     g.name.toLowerCase().includes(search.toLowerCase())
   );
-
   const categories = CATEGORY_ORDER.filter((c) => filtered.some((g) => g.category === c));
 
-  const balance = player?.balance ?? 0;
-  const balanceColor = balance < 50 ? "hsl(0 72% 51%)" : balance < 200 ? "hsl(38 92% 50%)" : "hsl(160 60% 40%)";
-
-  const SidebarContent = () => (
+  return (
     <div className="flex flex-col h-full">
-      {/* Logo */}
-      <div className="px-5 pt-6 pb-4 border-b" style={{ borderColor: "hsl(var(--sidebar-border))" }}>
+      <div className="px-5 pt-6 pb-4 border-b shrink-0" style={{ borderColor: "hsl(var(--sidebar-border))" }}>
         <Link href="/" onClick={() => setSidebarOpen(false)}>
           <div className="flex items-center gap-2.5">
             <div className="w-7 h-7 rounded-lg flex items-center justify-center text-sm font-bold"
@@ -91,7 +94,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
           </div>
         </Link>
 
-        {/* Balance */}
         <div className="mt-4 rounded-lg px-3 py-2.5" style={{ background: "hsl(222 16% 6%)" }}>
           <div className="text-xs uppercase tracking-widest mb-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>Balance</div>
           <motion.div
@@ -106,8 +108,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         </div>
       </div>
 
-      {/* Search */}
-      <div className="px-4 pt-3 pb-2">
+      <div className="px-4 pt-3 pb-2 shrink-0">
         <input
           type="search"
           value={search}
@@ -122,7 +123,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
         />
       </div>
 
-      {/* Game list */}
       <nav className="flex-1 overflow-y-auto px-3 pb-2">
         {categories.map((cat) => (
           <div key={cat} className="mb-1">
@@ -159,7 +159,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
         ))}
       </nav>
 
-      {/* Daily Bonus */}
       <div className="px-3 pb-4 pt-2 border-t shrink-0" style={{ borderColor: "hsl(var(--sidebar-border))" }}>
         <AnimatePresence mode="wait">
           {bonusClaimed ? (
@@ -223,18 +222,55 @@ export function Layout({ children }: { children: React.ReactNode }) {
       </div>
     </div>
   );
+}
+
+export function Layout({ children }: { children: React.ReactNode }) {
+  const queryClient = useQueryClient();
+  const { data: player } = useGetPlayer({ query: { queryKey: getGetPlayerQueryKey() } });
+  const { data: games = [] } = useListGames();
+  const [location] = useLocation();
+  const [search, setSearch] = useState("");
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [bonusClaimed, setBonusClaimed] = useState(false);
+
+  const { available: bonusAvailable, countdown } = useDailyBonus(player?.lastDailyBonus);
+
+  const claimMutation = useClaimDailyBonus({
+    mutation: {
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: getGetPlayerQueryKey() });
+        setBonusClaimed(true);
+        setTimeout(() => setBonusClaimed(false), 3000);
+      },
+    },
+  });
+
+  const balance = player?.balance ?? 0;
+  const balanceColor = balance < 50 ? "hsl(0 72% 51%)" : balance < 200 ? "hsl(38 92% 50%)" : "hsl(160 60% 40%)";
+
+  const sidebarProps: SidebarProps = {
+    player,
+    games,
+    location,
+    search,
+    setSearch,
+    setSidebarOpen,
+    bonusAvailable,
+    countdown,
+    bonusClaimed,
+    claimMutation,
+    balanceColor,
+  };
 
   return (
     <div className="flex h-screen overflow-hidden" style={{ fontFamily: "var(--app-font-sans)" }}>
-      {/* Desktop sidebar */}
       <aside
         className="hidden md:flex flex-col w-56 shrink-0 border-r h-full"
         style={{ background: "hsl(var(--sidebar))", borderColor: "hsl(var(--sidebar-border))" }}
       >
-        <SidebarContent />
+        <SidebarContent {...sidebarProps} />
       </aside>
 
-      {/* Mobile sidebar overlay */}
       <AnimatePresence>
         {sidebarOpen && (
           <>
@@ -250,15 +286,13 @@ export function Layout({ children }: { children: React.ReactNode }) {
               className="fixed left-0 top-0 bottom-0 z-50 w-56 md:hidden border-r flex flex-col"
               style={{ background: "hsl(var(--sidebar))", borderColor: "hsl(var(--sidebar-border))" }}
             >
-              <SidebarContent />
+              <SidebarContent {...sidebarProps} />
             </motion.aside>
           </>
         )}
       </AnimatePresence>
 
-      {/* Main content */}
       <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
-        {/* Topbar (mobile only) */}
         <header className="md:hidden flex items-center gap-3 px-4 h-12 border-b shrink-0"
           style={{ background: "hsl(var(--sidebar))", borderColor: "hsl(var(--sidebar-border))" }}>
           <button onClick={() => setSidebarOpen(true)} className="text-muted-foreground hover:text-foreground p-1 rounded">

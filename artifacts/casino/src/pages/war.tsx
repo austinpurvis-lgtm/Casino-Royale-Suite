@@ -90,6 +90,11 @@ export default function War() {
                 className={`px-2 py-1 rounded text-xs border ${bet === v ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground"}`}
               >${v}</button>
             ))}
+            <button
+              onClick={() => setBet(Math.floor(player?.balance ?? 1))}
+              disabled={!player || (player?.balance ?? 0) < 1}
+              className="px-2 py-1 rounded text-xs border border-red-700 text-red-400 hover:bg-red-900/20 disabled:opacity-40 transition-colors font-bold"
+            >🔥 Max</button>
           </div>
         </div>
         <button onClick={() => dealMutation.mutate({ data: { amount: bet } })}

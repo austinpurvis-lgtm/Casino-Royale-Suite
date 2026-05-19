@@ -136,6 +136,11 @@ export default function Roulette() {
             onChange={(e) => setBet(Math.max(1, Number(e.target.value)))}
             className="w-24 bg-background border border-border rounded-lg px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary/50"
           />
+          <button
+            onClick={() => setBet(Math.floor(player?.balance ?? 1))}
+            disabled={!player || (player?.balance ?? 0) < 1}
+            className="px-3 py-2 rounded-lg text-xs border border-red-700 text-red-400 hover:bg-red-900/20 disabled:opacity-40 transition-colors font-bold"
+          >🔥 Max</button>
           <button onClick={handleSpin} disabled={spinning || !player || bet > player.balance}
             className="flex-1 py-3 rounded-xl font-bold text-lg disabled:opacity-50"
             style={{ background: "hsl(var(--primary))", color: "hsl(var(--primary-foreground))" }}
