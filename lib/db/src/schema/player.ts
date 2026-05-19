@@ -1,4 +1,4 @@
-import { pgTable, integer, real, serial } from "drizzle-orm/pg-core";
+import { pgTable, integer, real, serial, timestamp } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
@@ -9,6 +9,7 @@ export const playerTable = pgTable("player", {
   totalLost: real("total_lost").notNull().default(0),
   gamesPlayed: integer("games_played").notNull().default(0),
   biggestWin: real("biggest_win").notNull().default(0),
+  lastDailyBonus: timestamp("last_daily_bonus", { mode: "date" }),
 });
 
 export const insertPlayerSchema = createInsertSchema(playerTable).omit({ id: true });

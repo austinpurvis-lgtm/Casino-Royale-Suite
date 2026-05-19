@@ -53,6 +53,31 @@ paths:
               schema:
                 $ref: "#/components/schemas/Player"
 
+  /player/daily-bonus:
+    post:
+      operationId: claimDailyBonus
+      tags: [player]
+      summary: Claim daily bonus chips (once per 24 hours)
+      responses:
+        "200":
+          description: Bonus claimed successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Player"
+        "400":
+          description: Bonus not yet available
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  secondsRemaining:
+                    type: number
+                required: [error, secondsRemaining]
+
   /player/history:
     get:
       operationId: getHistory
@@ -430,6 +455,9 @@ components:
           type: integer
         biggestWin:
           type: number
+        lastDailyBonus:
+          type: string
+          nullable: true
       required: [balance, totalWon, totalLost, gamesPlayed, biggestWin]
 
     GameResult:

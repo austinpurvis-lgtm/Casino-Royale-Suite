@@ -15,6 +15,7 @@ export interface Player {
   totalLost: number;
   gamesPlayed: number;
   biggestWin: number;
+  lastDailyBonus?: string | null;
 }
 
 export interface GameResult {
@@ -294,4 +295,9 @@ export interface PokerGameState {
   result?: PokerResultData | null;
   actions: string[];
 }
+
+export type ClaimDailyBonus400 = {
+  error: string;
+  secondsRemaining: number;
+};
 

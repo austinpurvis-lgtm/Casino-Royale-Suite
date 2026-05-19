@@ -1,7 +1,35 @@
-import { useState } from "react";
-import { useGetPlayer, useListGames, getGetPlayerQueryKey } from "@workspace/api-client-react";
+import { useState, useEffect } from "react";
+import { useGetPlayer, useListGames, getGetPlayerQueryKey, useClaimDailyBonus } from "@workspace/api-client-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
+
+const BONUS_COOLDOWN_MS = 24 * 60 * 60 * 1000;
+const BONUS_AMOUNT = 250;
+
+function useDailyBonus(lastDailyBonus?: string | null) {
+  const [secondsLeft, setSecondsLeft] = useState(0);
+
+  useEffect(() => {
+    const compute = () => {
+      if (!lastDailyBonus) { setSecondsLeft(0); return; }
+      const elapsed = Date.now() - new Date(lastDailyBonus).getTime();
+      const remaining = Math.max(0, Math.ceil((BONUS_COOLDOWN_MS - elapsed) / 1000));
+      setSecondsLeft(remaining);
+    };
+    compute();
+    const t = setInterval(compute, 1000);
+    return () => clearInterval(t);
+  }, [lastDailyBonus]);
+
+  const available = secondsLeft === 0;
+  const hh = String(Math.floor(secondsLeft / 3600)).padStart(2, "0");
+  const mm = String(Math.floor((secondsLeft % 3600) / 60)).padStart(2, "0");
+  const ss = String(secondsLeft % 60).padStart(2, "0");
+  const countdown = `${hh}:${mm}:${ss}`;
+
+  return { available, countdown, secondsLeft };
+}
 
 const GAME_ICONS: Record<string, string> = {
   slots: "🎰",
@@ -20,11 +48,25 @@ const GAME_ICONS: Record<string, string> = {
 const CATEGORY_ORDER = ["Instant", "Cards", "Dice", "Wheel"];
 
 export function Layout({ children }: { children: React.ReactNode }) {
+  const queryClient = useQueryClient();
   const { data: player } = useGetPlayer({ query: { queryKey: getGetPlayerQueryKey() } });
   const { data: games = [] } = useListGames();
   const [location] = useLocation();
   const [search, setSearch] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [bonusClaimed, setBonusClaimed] = useState(false);
+
+  const { available: bonusAvailable, countdown } = useDailyBonus(player?.lastDailyBonus);
+
+  const claimMutation = useClaimDailyBonus({
+    mutation: {
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: getGetPlayerQueryKey() });
+        setBonusClaimed(true);
+        setTimeout(() => setBonusClaimed(false), 3000);
+      },
+    },
+  });
 
   const filtered = games.filter((g) =>
     g.name.toLowerCase().includes(search.toLowerCase())
@@ -81,7 +123,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       </div>
 
       {/* Game list */}
-      <nav className="flex-1 overflow-y-auto px-3 pb-4">
+      <nav className="flex-1 overflow-y-auto px-3 pb-2">
         {categories.map((cat) => (
           <div key={cat} className="mb-1">
             <div className="px-2 pt-3 pb-1">
@@ -116,6 +158,69 @@ export function Layout({ children }: { children: React.ReactNode }) {
           </div>
         ))}
       </nav>
+
+      {/* Daily Bonus */}
+      <div className="px-3 pb-4 pt-2 border-t shrink-0" style={{ borderColor: "hsl(var(--sidebar-border))" }}>
+        <AnimatePresence mode="wait">
+          {bonusClaimed ? (
+            <motion.div
+              key="claimed"
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0 }}
+              className="rounded-lg px-3 py-2.5 text-center"
+              style={{ background: "hsl(160 60% 15% / 0.4)", border: "1px solid hsl(160 60% 30% / 0.5)" }}
+            >
+              <div className="text-emerald-400 font-bold text-sm">+${BONUS_AMOUNT} claimed!</div>
+              <div className="text-emerald-600 text-xs mt-0.5">Come back tomorrow</div>
+            </motion.div>
+          ) : bonusAvailable ? (
+            <motion.button
+              key="available"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => claimMutation.mutate()}
+              disabled={claimMutation.isPending}
+              className="w-full rounded-lg px-3 py-2.5 text-sm font-bold transition-all disabled:opacity-60"
+              style={{
+                background: "linear-gradient(135deg, hsl(160 60% 28%), hsl(160 60% 20%))",
+                border: "1px solid hsl(160 60% 36% / 0.6)",
+                color: "hsl(160 80% 70%)",
+                boxShadow: "0 0 12px hsl(160 60% 30% / 0.25)",
+              }}
+            >
+              <div className="flex items-center justify-center gap-1.5">
+                <span>🎁</span>
+                <span>{claimMutation.isPending ? "Claiming…" : `Claim $${BONUS_AMOUNT} Bonus`}</span>
+              </div>
+              <div className="text-[10px] font-normal mt-0.5 opacity-70">Daily free chips</div>
+            </motion.button>
+          ) : (
+            <motion.div
+              key="cooldown"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="rounded-lg px-3 py-2.5"
+              style={{ background: "hsl(222 16% 6%)", border: "1px solid hsl(var(--sidebar-border))" }}
+            >
+              <div className="flex items-center justify-between mb-1">
+                <span className="text-[10px] uppercase tracking-widest font-semibold" style={{ color: "hsl(var(--muted-foreground))" }}>
+                  Daily Bonus
+                </span>
+                <span className="text-[10px]" style={{ color: "hsl(var(--muted-foreground))" }}>⏱</span>
+              </div>
+              <div className="font-mono text-sm font-bold tabular-nums" style={{ color: "hsl(var(--muted-foreground))" }}>
+                {countdown}
+              </div>
+              <div className="text-[10px] mt-0.5" style={{ color: "hsl(var(--muted-foreground))" }}>
+                until next $250 bonus
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
     </div>
   );
 

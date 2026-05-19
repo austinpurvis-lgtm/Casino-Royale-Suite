@@ -12,4 +12,5 @@ export interface Player {
   totalLost: number;
   gamesPlayed: number;
   biggestWin: number;
+  lastDailyBonus?: string | null;
 }

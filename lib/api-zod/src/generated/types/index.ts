@@ -12,6 +12,7 @@ export * from './betInput';
 export * from './blackjackActionInput';
 export * from './blackjackState';
 export * from './card';
+export * from './claimDailyBonus400';
 export * from './coinFlipInput';
 export * from './coinFlipResult';
 export * from './diceBetInput';

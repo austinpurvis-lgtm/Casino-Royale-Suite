@@ -24,7 +24,8 @@ export const GetPlayerResponse = zod.object({
   "totalWon": zod.number(),
   "totalLost": zod.number(),
   "gamesPlayed": zod.number(),
-  "biggestWin": zod.number()
+  "biggestWin": zod.number(),
+  "lastDailyBonus": zod.string().nullish()
 })
 
 
@@ -36,7 +37,21 @@ export const ResetPlayerResponse = zod.object({
   "totalWon": zod.number(),
   "totalLost": zod.number(),
   "gamesPlayed": zod.number(),
-  "biggestWin": zod.number()
+  "biggestWin": zod.number(),
+  "lastDailyBonus": zod.string().nullish()
+})
+
+
+/**
+ * @summary Claim daily bonus chips (once per 24 hours)
+ */
+export const ClaimDailyBonusResponse = zod.object({
+  "balance": zod.number(),
+  "totalWon": zod.number(),
+  "totalLost": zod.number(),
+  "gamesPlayed": zod.number(),
+  "biggestWin": zod.number(),
+  "lastDailyBonus": zod.string().nullish()
 })
 
 

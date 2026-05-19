@@ -25,6 +25,7 @@ import type {
   BetInput,
   BlackjackActionInput,
   BlackjackState,
+  ClaimDailyBonus400,
   CoinFlipInput,
   CoinFlipResult,
   DiceBetInput,
@@ -284,6 +285,76 @@ export const useResetPlayer = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getResetPlayerMutationOptions(options));
+    }
+
+export const getClaimDailyBonusUrl = () => {
+
+
+
+
+  return `/api/player/daily-bonus`
+}
+
+/**
+ * @summary Claim daily bonus chips (once per 24 hours)
+ */
+export const claimDailyBonus = async ( options?: RequestInit): Promise<Player> => {
+
+  return customFetch<Player>(getClaimDailyBonusUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getClaimDailyBonusMutationOptions = <TError = ErrorType<ClaimDailyBonus400>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof claimDailyBonus>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof claimDailyBonus>>, TError,void, TContext> => {
+
+const mutationKey = ['claimDailyBonus'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof claimDailyBonus>>, void> = () => {
+
+
+          return  claimDailyBonus(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ClaimDailyBonusMutationResult = NonNullable<Awaited<ReturnType<typeof claimDailyBonus>>>
+
+    export type ClaimDailyBonusMutationError = ErrorType<ClaimDailyBonus400>
+
+    /**
+ * @summary Claim daily bonus chips (once per 24 hours)
+ */
+export const useClaimDailyBonus = <TError = ErrorType<ClaimDailyBonus400>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof claimDailyBonus>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof claimDailyBonus>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getClaimDailyBonusMutationOptions(options));
     }
 
 export const getGetHistoryUrl = () => {
